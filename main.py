@@ -1,0 +1,76 @@
+import argparse
+import struct
+import time
+from dataclasses import dataclass
+
+
+SECTION_HEADER = 0x0A0D0D0A
+INTERFACE_DESCRIPTION = 0x00000001
+ENHANCED_PACKET = 0x00000006
+
+class IncompleteBlockError(ValueError):
+    """The data ends before this block does."""
+
+@dataclass(frozen=True)
+class Block:
+    block_type: int
+    length: int
+    body: bytes
+
+    FORMAT = struct.Struct("<II")
+
+    @classmethod
+    def from_bytes(cls, data: bytes, offset: int = 0) -> "Block":
+        if offset + cls.FORMAT.size > len(data):
+            raise IncompleteBlockError(f"No room for a block header at offset {offset}")
+
+        block_type, block_length = cls.FORMAT.unpack_from(data, offset)
+
+        if block_length < 12:
+            raise ValueError(f"corrupt block at offset {offset}")
+        if offset + block_length > len(data):
+            raise IncompleteBlockError(
+                    f"block at offset {offset} needs {block_length} bytes,"
+                    f"only {len(data) - offset} available"
+                                       )
+        body = data[offset + 8: offset + block_length - 4]
+        return cls(block_type, block_length, body)
+
+@dataclass(frozen=True)
+class EnhancedPacket:
+    interface_id: int
+    timestamp: int
+    captured_len: int
+    original_len: int
+    data: bytes
+
+    FORMAT = struct.Struct("<IIIII")
+
+    @classmethod
+    def from_block(cls, block: Block) -> "EnhancedPacket":
+        if block.block_type != ENHANCED_PACKET:
+            raise ValueError(f"expected block type 0x6, but got {block.block_type}")
+
+        interface_id, ts_high, ts_low, captured_len, original_len = cls.FORMAT.unpack_from(block.body, 0)
+        timestamp = (ts_high << 32)| ts_low
+        data = block.body[cls.FORMAT.size : cls.FORMAT.size + captured_len]
+        return cls(interface_id, timestamp, captured_len, original_len, data)
+
+def main():
+    argument_parser = argparse.ArgumentParser()
+    argument_parser.add_argument("--file", required=True, help="file containing pcap data")
+    argument_parser.add_argument("--bytes",type=int, required=True, help="# of bytes to process")
+    args = argument_parser.parse_args()
+
+    with open(args.file, "rb") as f:
+        data = f.read(args.bytes)
+    block = Block.from_bytes(data, 0)
+    print(hex(block.block_type), block.length)
+
+    while True:
+
+        time.sleep(250 / 1000)
+
+
+if __name__ == "__main__":
+    main()
