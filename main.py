@@ -2,7 +2,7 @@ import argparse
 import struct
 import time
 from dataclasses import dataclass
-
+from typing import Iterator, Iterable
 
 SECTION_HEADER = 0x0A0D0D0A
 INTERFACE_DESCRIPTION = 0x00000001
@@ -56,6 +56,22 @@ class EnhancedPacket:
         data = block.body[cls.FORMAT.size : cls.FORMAT.size + captured_len]
         return cls(interface_id, timestamp, captured_len, original_len, data)
 
+def walk_blocks(data: bytes) -> Iterator[Block]:
+    offset = 0
+    while offset < len(data):
+        try:
+            block = Block.from_bytes(data, offset=offset)
+        except IncompleteBlockError:
+            return
+
+        yield block
+        offset += block.length
+
+def walk_packets(blocks: Iterable[Block]) -> Iterator[EnhancedPacket]:
+    for block in blocks:
+        if block.block_type == ENHANCED_PACKET:
+            yield EnhancedPacket.from_block(block=block)
+
 def main():
     argument_parser = argparse.ArgumentParser()
     argument_parser.add_argument("--file", required=True, help="file containing pcap data")
@@ -64,12 +80,10 @@ def main():
 
     with open(args.file, "rb") as f:
         data = f.read(args.bytes)
-    block = Block.from_bytes(data, 0)
-    print(hex(block.block_type), block.length)
-
-    while True:
-
-        time.sleep(250 / 1000)
+    
+    for packet in walk_packets(walk_blocks(data)):
+        print(packet.captured_len)
+        print(packet.data.hex(" "))
 
 
 if __name__ == "__main__":
