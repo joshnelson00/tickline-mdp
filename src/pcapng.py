@@ -3,10 +3,13 @@ import struct
 import time
 from dataclasses import dataclass
 from typing import Iterator, Iterable
+from debug import hexdump
 
 SECTION_HEADER = 0x0A0D0D0A
 INTERFACE_DESCRIPTION = 0x00000001
 ENHANCED_PACKET = 0x00000006
+ETHERTYPE_IPV4 = 0x0800
+IP_PROTOCOL_UDP = 17
 
 class IncompleteBlockError(ValueError):
     """The data ends before this block does."""
@@ -56,6 +59,7 @@ class EnhancedPacket:
         data = block.body[cls.FORMAT.size : cls.FORMAT.size + captured_len]
         return cls(interface_id, timestamp, captured_len, original_len, data)
 
+
 def walk_blocks(data: bytes) -> Iterator[Block]:
     offset = 0
     while offset < len(data):
@@ -72,6 +76,8 @@ def walk_packets(blocks: Iterable[Block]) -> Iterator[EnhancedPacket]:
         if block.block_type == ENHANCED_PACKET:
             yield EnhancedPacket.from_block(block=block)
 
+
+
 def main():
     argument_parser = argparse.ArgumentParser()
     argument_parser.add_argument("--file", required=True, help="file containing pcap data")
@@ -80,10 +86,11 @@ def main():
 
     with open(args.file, "rb") as f:
         data = f.read(args.bytes)
-    
-    for packet in walk_packets(walk_blocks(data)):
-        print(packet.captured_len)
-        print(packet.data.hex(" "))
+    for counter, packet in enumerate(walk_packets(walk_blocks(data)), start=1):
+        print(f"Packet {counter}: {packet.captured_len} bytes (original {packet.original_len}), timestamp {packet.timestamp}")
+        print(hexdump(packet.data))
+        time.sleep(500 / 1000)
+        
 
 
 if __name__ == "__main__":
