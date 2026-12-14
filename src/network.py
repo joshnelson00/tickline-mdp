@@ -120,8 +120,3 @@ def udp_payload(packet_data: bytes) -> bytes | None:
 
     return packet_data[payload_start: payload_end]
         
-
-
-
-
-

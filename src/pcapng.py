@@ -1,10 +1,11 @@
 import argparse
 import struct
+import socket
 import time
 from dataclasses import dataclass
 from typing import Iterator, Iterable
-from debug import hexdump
 from network import udp_payload
+from replayer import pub_packets, MCAST_TTL
 
 SECTION_HEADER = 0x0A0D0D0A
 INTERFACE_DESCRIPTION = 0x00000001
@@ -85,13 +86,15 @@ def main():
 
     with open(args.file, "rb") as f:
         data = f.read(args.bytes)
-    for number, packet in enumerate(walk_packets(walk_blocks(data)), start=1):
-        payload = udp_payload(packet.data)
-        if payload is None:
-            continue
-        print(f"Packet {number}: {len(payload)} byte payload")
-        print(hexdump(payload))
-        print()
+    
+    packets = walk_packets(walk_blocks(data))
+    payloads = (udp_payload(packet.data) for packet in packets)
+
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+    sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, MCAST_TTL)
+    pub_packets((payload for payload in payloads if payload is not None), sock)
+        
+
 
 if __name__ == "__main__":
     main()
