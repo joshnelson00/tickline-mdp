@@ -1,5 +1,9 @@
 from dataclasses import dataclass
+from re import L
 import struct
+
+ETHERTYPE_IPV4 = 0x0800
+IP_PROTOCOL_UDP = 17
 
 def format_mac(mac: bytes) -> str:
     return mac.hex(":")
@@ -94,7 +98,29 @@ class UdpHeader:
 
 
 def udp_payload(packet_data: bytes) -> bytes | None:
-    ...
+    offset = 0
+    frame = EthernetFrame.from_bytes(packet_data, offset=offset)
+    if frame.ethertype != ETHERTYPE_IPV4:
+        return None
+    offset += EthernetFrame.FORMAT.size
+
+    ipv4_header = IPv4Header.from_bytes(packet_data, offset=offset)
+    if ipv4_header.protocol != IP_PROTOCOL_UDP:
+        return None
+    offset += ipv4_header.header_length
+
+    udp_header = UdpHeader.from_bytes(packet_data, offset=offset)
+    payload_start = offset + UdpHeader.FORMAT.size
+    payload_length = udp_header.length - UdpHeader.FORMAT.size
+    if payload_length < 0:
+        return None
+    payload_end = payload_start + payload_length
+    if payload_end > len(packet_data):
+        return None
+
+    return packet_data[payload_start: payload_end]
+        
+
 
 
 

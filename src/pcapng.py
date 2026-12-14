@@ -4,12 +4,11 @@ import time
 from dataclasses import dataclass
 from typing import Iterator, Iterable
 from debug import hexdump
+from network import udp_payload
 
 SECTION_HEADER = 0x0A0D0D0A
 INTERFACE_DESCRIPTION = 0x00000001
 ENHANCED_PACKET = 0x00000006
-ETHERTYPE_IPV4 = 0x0800
-IP_PROTOCOL_UDP = 17
 
 class IncompleteBlockError(ValueError):
     """The data ends before this block does."""
@@ -86,12 +85,13 @@ def main():
 
     with open(args.file, "rb") as f:
         data = f.read(args.bytes)
-    for counter, packet in enumerate(walk_packets(walk_blocks(data)), start=1):
-        print(f"Packet {counter}: {packet.captured_len} bytes (original {packet.original_len}), timestamp {packet.timestamp}")
-        print(hexdump(packet.data))
-        time.sleep(500 / 1000)
-        
-
+    for number, packet in enumerate(walk_packets(walk_blocks(data)), start=1):
+        payload = udp_payload(packet.data)
+        if payload is None:
+            continue
+        print(f"Packet {number}: {len(payload)} byte payload")
+        print(hexdump(payload))
+        print()
 
 if __name__ == "__main__":
     main()
