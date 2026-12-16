@@ -11,7 +11,7 @@ This is step 1 of a larger market data platform (replayer, feed handler, and con
 The program can open a pcapng file, walk through every block in it, and pull out each captured network packet.
 
 ```bash
-python main.py --file 20230822_IEXTP1_DEEP1.0.pcap --bytes 4096
+python main.py --file <file>.pcap --bytes 4096
 ```
 
 | Argument | Meaning |
