@@ -5,7 +5,8 @@ import time
 from dataclasses import dataclass
 from typing import Iterator, Iterable
 from network import udp_payload
-from replayer import pub_packets, MCAST_TTL
+from replayer import pub_packets
+import config
 
 SECTION_HEADER = 0x0A0D0D0A
 INTERFACE_DESCRIPTION = 0x00000001
@@ -91,7 +92,7 @@ def main():
     payloads = (udp_payload(packet.data) for packet in packets)
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
-    sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, MCAST_TTL)
+    sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, config.MCAST_TTL)
     pub_packets((payload for payload in payloads if payload is not None), sock)
         
 

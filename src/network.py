@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from re import L
 import struct
 
 ETHERTYPE_IPV4 = 0x0800
