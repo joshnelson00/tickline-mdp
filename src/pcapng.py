@@ -1,11 +1,9 @@
 import argparse
 import struct
 import socket
-import time
 from dataclasses import dataclass
 from typing import Iterator, Iterable
 from network import udp_payload
-from replayer import pub_packets
 import config
 
 SECTION_HEADER = 0x0A0D0D0A
@@ -76,26 +74,3 @@ def walk_packets(blocks: Iterable[Block]) -> Iterator[EnhancedPacket]:
     for block in blocks:
         if block.block_type == ENHANCED_PACKET:
             yield EnhancedPacket.from_block(block=block)
-
-
-
-def main():
-    argument_parser = argparse.ArgumentParser()
-    argument_parser.add_argument("--file", required=True, help="file containing pcap data")
-    argument_parser.add_argument("--bytes",type=int, required=True, help="# of bytes to process")
-    args = argument_parser.parse_args()
-
-    with open(args.file, "rb") as f:
-        data = f.read(args.bytes)
-    
-    packets = walk_packets(walk_blocks(data))
-    payloads = (udp_payload(packet.data) for packet in packets)
-
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
-    sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, config.MCAST_TTL)
-    pub_packets((payload for payload in payloads if payload is not None), sock)
-        
-
-
-if __name__ == "__main__":
-    main()

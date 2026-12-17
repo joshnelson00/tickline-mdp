@@ -1,5 +1,3 @@
-# hexdump and other utilities
-
 def hexdump(data: bytes, width: int = 16) -> str:
     rows = []
     for i in range(0, len(data), width):
