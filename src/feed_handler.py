@@ -3,6 +3,7 @@ import config
 import socket
 import struct
 from typing import Iterator
+from iex import first_two, IEX_Header
 
 
 def open_feed_socket(group: str, port: int) -> socket.socket:
@@ -42,6 +43,9 @@ def main():
     try:
         for feed_name, data in recieve_feeds(config.FEEDS):
             print(feed_name, len(data))
+            iex_header = IEX_Header.from_bytes(data)
+            print(f"# of Messages in packet: {iex_header.message_count}")
+            print(f"First Message Sequence Num: {iex_header.first_message_seq_num} ")
     except:
         print("\nStopped")
 

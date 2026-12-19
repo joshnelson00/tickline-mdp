@@ -4,18 +4,18 @@ import time
 import argparse
 from pcapng import walk_blocks, walk_packets
 from network import udp_payload
+import random
 
 import config
 
 def pub_packets(payloads: Iterable[bytes], sock: socket.socket) -> None:
 
     for payload in payloads:
-        for feed in config.FEEDS.values():
+        feed_list = random.sample(list(config.FEEDS.values()), k=len(config.FEEDS))
+        for feed in feed_list:
             sock.sendto(payload, feed)
-
             sleep_int_ms = 1000 / 1000
             time.sleep(sleep_int_ms)
-
 
 def main():
     argument_parser = argparse.ArgumentParser()

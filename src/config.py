@@ -1,8 +1,8 @@
 MCAST_PORT = 5000
 
 FEEDS = {
-    "A": ('239.255.0.1', MCAST_PORT),
-    "B": ('239.255.0.2', MCAST_PORT),
+    "A": ('233.215.21.4', MCAST_PORT),
+    "B": ('233.215.21.132', MCAST_PORT),
 }
 
 MCAST_TTL = 1
