@@ -1,10 +1,6 @@
-import argparse
 import struct
-import socket
 from dataclasses import dataclass
 from typing import Iterator, Iterable
-from network import udp_payload
-import config
 
 SECTION_HEADER = 0x0A0D0D0A
 INTERFACE_DESCRIPTION = 0x00000001

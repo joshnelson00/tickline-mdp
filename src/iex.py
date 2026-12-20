@@ -8,7 +8,7 @@ def first_two(payload: bytes):
     print(payload[:2].hex(" "))
 
 @dataclass(frozen=True)
-class IEX_Header:
+class IEXHeader:
     version: int
     message_protocol_id: int
     channel_id: int
@@ -23,7 +23,7 @@ class IEX_Header:
 
 
     @classmethod
-    def from_bytes(cls, data: bytes) -> "IEX_Header":
+    def from_bytes(cls, data: bytes) -> "IEXHeader":
         (version,
         message_protocol_id, 
         channel_id,
@@ -48,3 +48,42 @@ class IEX_Header:
         first_message_seq_num,
         send_time,
         )
+
+@dataclass(frozen=True)
+class PriceLevelUpdateMessage:
+    side: str
+    event_flags: int
+    timestamp: int
+    symbol: str
+    size: int
+    price: int
+
+    FORMAT = struct.Struct("<BBq8sIq")
+
+    BUY = 0x38
+    SELL = 0x35
+
+
+    @classmethod
+    def from_bytes(cls, data: bytes) -> "PriceLevelUpdateMessage":
+
+        message_type, event_flags, timestamp, symbol, size, price = cls.FORMAT.unpack_from(data)
+
+        if message_type == cls.BUY:
+            side = "buy"
+        elif message_type == cls.SELL:
+            side = "sell"
+        else:
+            raise ValueError(f"not a price level upate: type {message_type:#04x}")
+        
+        symbol = symbol.decode("utf-8").strip()
+
+        return cls(
+            side,
+            event_flags,
+            timestamp,
+            symbol,
+            size,
+            price
+        )
+

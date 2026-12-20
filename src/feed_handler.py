@@ -3,7 +3,7 @@ import config
 import socket
 import struct
 from typing import Iterator
-from iex import first_two, IEX_Header
+from iex import first_two, IEXHeader, PriceLevelUpdateMessage
 
 
 def open_feed_socket(group: str, port: int) -> socket.socket:
@@ -39,15 +39,43 @@ def recieve_feeds(feeds: dict[str, tuple[str, int]]) -> Iterator[tuple[str, byte
             print(f"Feed {sock_to_feed[sock]} recieved {len(data)}")
             yield (sock_to_feed[sock], data)
 
+MESSAGE_LENGTH = struct.Struct("<H")
+
+def walk_messages(payload: bytes, header: IEXHeader) -> Iterator[tuple[int, bytes]]:
+    offset = header.FORMAT.size
+
+    for i in range(header.message_count):
+        (length,) = MESSAGE_LENGTH.unpack_from(payload, offset=offset)
+        start = offset + MESSAGE_LENGTH.size
+        end = start + length
+
+        if end > len(payload):
+            raise ValueError(f"End of message longer than total payload of size {len(payload)}")
+
+        yield header.first_message_seq_num + i, payload[start:end]
+
+        offset = end
+
+    expected_end = IEXHeader.FORMAT.size + header.payload_length
+    if offset != expected_end:
+        raise ValueError(f"messages ended at offset {offset}, header says {expected_end}")
+
 def main():
     try:
         for feed_name, data in recieve_feeds(config.FEEDS):
-            print(feed_name, len(data))
-            iex_header = IEX_Header.from_bytes(data)
-            print(f"# of Messages in packet: {iex_header.message_count}")
-            print(f"First Message Sequence Num: {iex_header.first_message_seq_num} ")
-    except:
+            iex_header = IEXHeader.from_bytes(data)
+            print(feed_name, iex_header.first_message_seq_num, iex_header.message_count)
+
+            for seq, message in walk_messages(data, iex_header):
+                if message[0] in (PriceLevelUpdateMessage.BUY, PriceLevelUpdateMessage.SELL):
+                    print(seq, PriceLevelUpdateMessage.from_bytes(message))
+
+    except KeyboardInterrupt:
         print("\nStopped")
+
+if __name__ == "__main__":
+    main()
+
 
 if __name__ == "__main__":
     main()

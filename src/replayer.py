@@ -14,7 +14,7 @@ def pub_packets(payloads: Iterable[bytes], sock: socket.socket) -> None:
         feed_list = random.sample(list(config.FEEDS.values()), k=len(config.FEEDS))
         for feed in feed_list:
             sock.sendto(payload, feed)
-            sleep_int_ms = 1000 / 1000
+            sleep_int_ms = 1 / 1000
             time.sleep(sleep_int_ms)
 
 def main():
