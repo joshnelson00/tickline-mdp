@@ -3,7 +3,7 @@ import config
 import socket
 import struct
 from typing import Iterator
-from iex import first_two, IEXHeader, PriceLevelUpdateMessage
+from iex import IEXHeader, PriceLevelUpdateMessage, TradeReportMessage
 
 
 def open_feed_socket(group: str, port: int) -> socket.socket:
@@ -16,8 +16,7 @@ def open_feed_socket(group: str, port: int) -> socket.socket:
     sock.setblocking(False)
     return sock
 
-def recieve_feeds(feeds: dict[str, tuple[str, int]]) -> Iterator[tuple[str, bytes]]:
-    
+def recieve_feeds(feeds: dict[tuple[int, str], tuple[str, int]]) -> Iterator[tuple[tuple[str, int], bytes]]:
     sock_to_feed = {}
     for feed_name, feed in feeds.items():
         group, port = feed
@@ -60,22 +59,23 @@ def walk_messages(payload: bytes, header: IEXHeader) -> Iterator[tuple[int, byte
     if offset != expected_end:
         raise ValueError(f"messages ended at offset {offset}, header says {expected_end}")
 
+
+
+
 def main():
     try:
-        for feed_name, data in recieve_feeds(config.FEEDS):
+        for (unit, feed_name), data in recieve_feeds(config.FEEDS):
             iex_header = IEXHeader.from_bytes(data)
-            print(feed_name, iex_header.first_message_seq_num, iex_header.message_count)
+            print(unit, feed_name, iex_header.first_message_seq_num, iex_header.message_count)
 
             for seq, message in walk_messages(data, iex_header):
                 if message[0] in (PriceLevelUpdateMessage.BUY, PriceLevelUpdateMessage.SELL):
                     print(seq, PriceLevelUpdateMessage.from_bytes(message))
+                elif message[0] == TradeReportMessage.TYPE:
+                    print(seq, TradeReportMessage.from_bytes(message))
 
     except KeyboardInterrupt:
         print("\nStopped")
-
-if __name__ == "__main__":
-    main()
-
 
 if __name__ == "__main__":
     main()

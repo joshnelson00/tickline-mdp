@@ -1,11 +1,8 @@
 # TEX-TP header, message decoding -> feed handler
+from annotationlib import Format
 import struct
 from dataclasses import dataclass
 from typing import Iterator
-
-
-def first_two(payload: bytes): 
-    print(payload[:2].hex(" "))
 
 @dataclass(frozen=True)
 class IEXHeader:
@@ -86,4 +83,37 @@ class PriceLevelUpdateMessage:
             size,
             price
         )
+
+@dataclass(frozen=True)
+class TradeReportMessage:
+    sale_condition_flags: int
+    timestamp: int
+    symbol: str
+    size: int
+    price: int
+    trade_id: int
+
+    TYPE = 0x54
+
+    FORMAT = struct.Struct("<xBq8sIqq")
+
+    @classmethod
+    def from_bytes(cls, data: bytes) -> "TradeReportMessage":
+        sale_condition_flags, timestamp, symbol, size, price, trade_id = cls.FORMAT.unpack_from(data)
+        
+        symbol = symbol.decode("utf-8").strip()
+
+        return cls(
+            sale_condition_flags,
+            timestamp,
+            symbol,
+            size,
+            price,
+            trade_id
+        )
+
+
+
+
+
 
