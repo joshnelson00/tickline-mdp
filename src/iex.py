@@ -112,8 +112,35 @@ class TradeReportMessage:
             trade_id
         )
 
+@dataclass(frozen=True)
+class OfficialPriceMessage:
+    price_type: str
+    timestamp: int
+    symbol: str
+    official_price: int
 
+    TYPE = 0x58
+    OPENING_TYPE = 0x51
+    CLOSING_TYPE = 0x4d
 
+    FORMAT = struct.Struct("<xBq8sq")
 
+    @classmethod
+    def from_bytes(cls, data: bytes) -> "OfficialPriceMessage":
+        price_type, timestamp, symbol, official_price = cls.FORMAT.unpack_from(data)
+        
+        if price_type == cls.OPENING_TYPE:
+            price_type = "opening"
+        elif price_type == cls.CLOSING_TYPE:
+            price_type = "closing"
+        else:
+            raise ValueError(f"Price Type is not valid (need opening or Closing; Price Type: {price_type}")
 
+        symbol = symbol.decode("utf-8").strip()
 
+        return cls(
+            price_type,
+            timestamp,
+            symbol,
+            official_price,
+        )

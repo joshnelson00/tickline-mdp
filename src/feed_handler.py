@@ -3,7 +3,7 @@ import config
 import socket
 import struct
 from typing import Iterator
-from iex import IEXHeader, PriceLevelUpdateMessage, TradeReportMessage
+from iex import IEXHeader, PriceLevelUpdateMessage, TradeReportMessage, OfficialPriceMessage
 
 
 def open_feed_socket(group: str, port: int) -> socket.socket:
@@ -73,6 +73,8 @@ def main():
                     print(seq, PriceLevelUpdateMessage.from_bytes(message))
                 elif message[0] == TradeReportMessage.TYPE:
                     print(seq, TradeReportMessage.from_bytes(message))
+                elif message[0] == OfficialPriceMessage.TYPE:
+                    print(seq, OfficialPriceMessage.from_bytes(message))
 
     except KeyboardInterrupt:
         print("\nStopped")
